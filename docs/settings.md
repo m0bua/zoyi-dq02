@@ -25,7 +25,7 @@ The settings are saved when you leave the menu and when you switch off with POWE
 | Scope min. scale | The oscilloscope's automatic scale never zooms in further than this, so noise alone does not fill the screen. 1 to 100 mV/div or the noise floor; default 100 mV/div. |
 | Spectrum min. top | The spectrum's automatic top of scale (also DTMF and the ham modes) never goes below this level, so noise alone is not blown up. −70 to −10 dBV or the noise floor; default −10 dBV. |
 | Spectrum bottom | The bottom of the spectrum's automatic scale: what lies below it (the input's own noise, about −70 dBV) is not shown. −120 to −60 dBV, or "120 dB" (always 120 dB below the top); default −80 dBV. |
-| Invalid reading | What an unstable or out-of-limits reading shows: the last good value in grey, OL, or everything as measured. |
+| Invalid reading | Choose the last value in grey, OL with other readings, OL only, or show all measured values normally. |
 | Limits | A page: the smallest and largest value each quantity may show. Outside them a reading counts as invalid. |
 | Calibration | A page: corrections on/off, short, open and load calibration, the battery input's calibration, and erasing it all. See [calibration.md](calibration.md). |
 | Restore defaults | Every setting back to its default. The calibration is kept. Press twice. |
@@ -53,12 +53,12 @@ on the FUNC key.
 
 | Entry | Meaning |
 |---|---|
-| R min / R max | Outside them a resistance counts as invalid. Range HIGH ignores them. |
+| R min / R max | Outside them a resistance counts as invalid; above R max, the main reading follows Invalid reading: grey dims it, OL replaces it while keeping other readings visible, OL only hides the other readings too, and show all displays the measured value normally. A nonzero R min below 1 Ω switches sub-ohm readings to mΩ; `none` keeps Ω. Range HIGH ignores the limits. |
 | C min / C max | Below C min the clips are taken as open. |
 | L min / L max | Below L min the clips are taken as shorted. |
 | Z min / Z max | Limits for the impedance in Z mode. |
 | Battery V min / max | Below V min, open battery probes are not shown as a reading. |
-| Battery R min / max | Above R max, the battery probes are taken as open. |
+| Battery R min / max | R min choices: `none`, 1 mΩ, 10 mΩ, 100 mΩ. Above R max, the battery probes are taken as open. A nonzero minimum switches sub-ohm resistance to mΩ; `none` keeps Ω. |
 
 ![Doubtful readings](img/settings/doubtful.png)
 

@@ -11,9 +11,8 @@ static const float l_lo[] = { 0, 1e-8f, 5e-8f, 1e-7f, 5e-7f, 1e-6f, 1e-5f };
 static const float l_hi[] = { 1e-3f, 1e-2f, 0.1f, 1, 10, 100, 1000 };
 static const float v_lo[] = { 0, 0.01f, 0.05f, 0.1f, 0.5f, 1 };
 static const float v_hi[] = { 5, 10, 20, 30, 60, 100 };
-static const float b_lo[] = { 0, 1e-4f, 1e-3f, 1e-2f };
 static const float b_hi[] = { 0.1f, 1, 10, 50, 100, 200 };
-static const list_t k_lo[LIM_COUNT] = { L(r_lo), L(c_lo), L(l_lo), L(r_lo), L(v_lo), L(b_lo) };
+static const list_t k_lo[LIM_COUNT] = { L(r_lo), L(c_lo), L(l_lo), L(r_lo), L(v_lo), { r_lo, 4 } };
 static const list_t k_hi[LIM_COUNT] = { L(r_hi), L(c_hi), L(l_hi), L(r_hi), L(v_hi), L(b_hi) };
 
 int limit_count(int lim, int hi) { return hi ? k_hi[lim].n : k_lo[lim].n; }

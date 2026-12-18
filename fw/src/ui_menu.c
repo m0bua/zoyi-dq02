@@ -50,8 +50,8 @@ static const item_t k_item[M_COUNT] = {
     [M_SCMIN] = { "Scope min. scale", IC_SCOPE, C_GREEN, "The oscilloscope's automatic scale never zooms in further than this, so noise alone does not fill the screen." },
     [M_FFTMIN] = { "Spectrum min. top", IC_FFT, C_PINK, "The spectrum's automatic top of scale (also in the ham modes) never goes below this level, so noise alone is not blown up." },
     [M_FFTBOT] = { "Spectrum bottom", IC_FFT, C_PINK, "The bottom of the spectrum's automatic scale: what lies below it (the input's own noise) is not shown. \"120 dB\": always 120 dB below the top." },
-    [M_GUARD] = { "Invalid reading", IC_INFO, C_RED, "What an unstable or out-of-limits reading shows: the last good value in grey, OL, or everything as measured." },
-    [M_LIM0 + 0] = { "R min", IC_LIMIT, C_ORANGE, "Readings outside the limits count as invalid (see Invalid reading). Range HIGH ignores them." },
+    [M_GUARD] = { "Invalid reading", IC_INFO, C_RED, "What an unstable or out-of-limits reading shows: the last value in grey, OL with other readings, OL only, or everything as measured." },
+    [M_LIM0 + 0] = { "R min", IC_LIMIT, C_ORANGE, "Readings outside the limits count as invalid (see Invalid reading); values whose magnitude exceeds R max always show OL, positive or negative. A nonzero minimum below 1 ohm displays sub-ohm values in mOhm; none keeps ohm units. Range HIGH ignores limits." },
     [M_LIM0 + 1] = { "R max", IC_LIMIT, C_ORANGE, "Readings outside the limits count as invalid (see Invalid reading). Range HIGH ignores them." },
     [M_LIM0 + 2] = { "C min", IC_LIMIT, C_YELLOW, "Smallest capacitance shown as a reading; below it the clips are taken as open." },
     [M_LIM0 + 3] = { "C max", IC_LIMIT, C_YELLOW, "Largest capacitance shown as a reading." },
@@ -61,7 +61,7 @@ static const item_t k_item[M_COUNT] = {
     [M_LIM0 + 7] = { "Z max", IC_LIMIT, C_PINK, "Limits for the impedance in Z mode." },
     [M_LIM0 + 8] = { "Battery V min", IC_LIMIT, C_GREEN, "Below this voltage open battery probes are not shown as a reading." },
     [M_LIM0 + 9] = { "Battery V max", IC_LIMIT, C_GREEN, "Highest battery voltage shown." },
-    [M_LIM0 + 10] = { "Battery R min", IC_LIMIT, C_GREEN, "Limits for the battery's internal resistance." },
+    [M_LIM0 + 10] = { "Battery R min", IC_LIMIT, C_GREEN, "Limits for the battery's internal resistance. A nonzero minimum below 1 ohm displays sub-ohm values in mOhm; none keeps ohm units." },
     [M_LIM0 + 11] = { "Battery R max", IC_LIMIT, C_GREEN, "Above this the battery probes are taken as open." },
     [M_USECAL] = { "Corrections", IC_CAL, C_CYAN, "On: factory tables, the hardware model and your own short/open/load data. Off: raw values (RAW in the status bar)." },
     [M_CSHORT] = { "Cal: short", IC_CAL, C_CYAN, "Clips shorted together: measures all 5 frequencies at all 3 levels and stores the residue. FUNC starts." },
@@ -87,7 +87,8 @@ static void value(int i, char *b, size_t n)
         static const unit_t u[LIM_COUNT] = { U_OHM, U_FARAD, U_HENRY, U_OHM, U_VOLT, U_OHM };
         const int l = (i - M_LIM0) / 2, hi = (i - M_LIM0) & 1;
         const float v = limit_value(l, hi, hi ? g_set.lim_hi[l] : g_set.lim_lo[l]);
-        fmt_value(v, u[l], v > 0 && v < 1 && u[l] == U_OHM ? 5 : 3, num, sizeof num, un, sizeof un);
+        const unit_t unit = u[l] == U_OHM && v > 0 && v < 1 ? U_MOHM : u[l];
+        fmt_value(v, unit, v > 0 && v < 1 && unit == U_OHM ? 5 : 3, num, sizeof num, un, sizeof un);
         if (!hi && v == 0) snprintf(b, n, "none"); else snprintf(b, n, "%s%s", num, un);
         return;
     }
@@ -112,7 +113,7 @@ static void value(int i, char *b, size_t n)
     case M_SCMIN: if (g_set.sc_min) { fmt_si(b, n, settings_sc_min[g_set.sc_min], "V/div", 1); } else snprintf(b, n, "noise floor"); break;
     case M_FFTMIN: if (g_set.fft_min) snprintf(b, n, "%.0f dBV", (double)settings_fft_min[g_set.fft_min]); else snprintf(b, n, "noise floor"); break;
     case M_FFTBOT: if (g_set.fft_bot) snprintf(b, n, "%.0f dBV", (double)settings_fft_bot[g_set.fft_bot]); else snprintf(b, n, "120 dB"); break;
-    case M_GUARD: snprintf(b, n, "%s", g_set.guard == GUARD_GREY ? "last, grey" : g_set.guard == GUARD_OL ? "OL" : "show all"); break;
+    case M_GUARD: snprintf(b, n, "%s", g_set.guard == GUARD_GREY ? "last, grey" : g_set.guard == GUARD_OL ? "OL" : g_set.guard == GUARD_OL_ONLY ? "OL only" : "show all"); break;
     case M_USECAL: snprintf(b, n, "%s", g_set.use_cal ? "on" : "off (raw)"); break;
     case M_CSHORT: snprintf(b, n, "%s", calib_all(g_cal.has_short) ? "done" : "-"); break;
     case M_COPEN: snprintf(b, n, "%s", calib_all(g_cal.has_open) ? "done" : "-"); break;

@@ -73,7 +73,7 @@ Settings > Modes hides any of them.
 
 ## Status
 
-v1.3.0 runs on the meter every day. Tried on real hardware:
+v1.3.2 runs on the meter every day. Tried on real hardware:
 - the LCR, ECAP and battery modes
 - the screens and settings
 - the thermistor, with a PT100 sensor and a generic 50k NTC

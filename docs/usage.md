@@ -20,8 +20,8 @@ Every key does something on a short press and something else when held for 1 s.
 | Key | Short | Hold 1 s |
 |---|---|---|
 | FUNC | next main mode (AUTO … BATT, the ones shown) | the mode list: main modes, then the extras |
-| X/D/Q | secondary value, remembered per mode until power-off; ham radio: next decoder | list |
-| FREQ, LEVEL | next value (also in the tools) | list |
+| X/D/Q | secondary value, remembered per mode until power-off; in Battery mode cycles large V, large R, then both large in either order, and remembers the choice; ham radio: next decoder | list |
+| FREQ, LEVEL | next value (also in the tools) | frequency list (Auto or 100 Hz–100 kHz), or level list |
 | SPEED | QUICK ⇄ SLOW (from FAST/MED: QUICK) | speed list |
 | SETUP | model: AUTO / SER / PAR; thermistor: next sensor type; tools: back to the meter | settings (from a tool too; leaving them returns to it) |
 | REL | relative on/off | Relative, Tolerance, Timer, Help (tools: Timer, Help) |

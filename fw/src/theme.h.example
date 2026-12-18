@@ -1,0 +1,10 @@
+/* Remove the .example suffix to enable this local neutral grayscale palette.
+ * R, G and B are equal for each color, so no blue tint is introduced. */
+#define THEME_ACCENT     RGB(210, 210, 210)
+#define THEME_BACKGROUND RGB(30, 30, 30)
+#define THEME_SELECTION  RGB(76, 76, 76)
+#define THEME_GRAPH      RGB(56, 56, 56)
+#define THEME_POPUP      RGB(40, 40, 40)
+#define THEME_BLUE       RGB(90, 90, 90)
+#define THEME_VIOLET     RGB(110, 110, 110)
+#define THEME_BUTTON     RGB(8, 8, 8)

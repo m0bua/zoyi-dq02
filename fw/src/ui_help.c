@@ -16,7 +16,7 @@ typedef struct { uint8_t pic; const char *head, *text; } hpage_t;
 #define PG_PINS { PIC_PINS, "Sockets / test pins (2-wire)", \
     "Leads straight into H and L, or test pins on + and -. The lead and contact resistance adds (tens of mΩ): fine above about 10 Ω. GND stays free." }
 #define PG_CAL { PIC_NONE, "Before measuring", \
-    "Short and open calibration (Settings > Calibration) with the same clips or pins you measure with. REL zeroes a reading by hand. Discharge capacitors first: the LCR terminals must never see a voltage." }
+    "Short and open calibration (Settings > Calibration) with the same clips or pins you measure with. REL zeroes a reading by hand. FREQ > Auto starts at 1 kHz and follows stable readings; A before the frequency marks Auto. Choose a listed frequency to set it manually. Discharge capacitors first: the LCR terminals must never see a voltage." }
 #define PG_LCR_LIMITS { PIC_NONE, "Limits and side effects", \
     "The meter drives the part with up to 0.6 V AC (LEVEL), through Hcur. Do not measure in a live circuit, and parts on a board read together with what is parallel to them.\n" \
     "100 kHz: small inductances and large capacitors need the Kelvin clips; long leads add their own L and C.\n" \
@@ -28,7 +28,7 @@ typedef struct { uint8_t pic; const char *head, *text; } hpage_t;
     "USB: the PC's ground is the meter's ground." }
 
 static const hpage_t h_auto[] = { PG_KELVIN, PG_PINS,
-    { PIC_NONE, "AUTO", "Finds out by itself whether the part is R, C or L and picks the range. For an exact type (or a secondary value of your choice) use R, C, L or Z. SETUP short: series / parallel model." },
+    { PIC_NONE, "AUTO", "Finds out by itself whether the part is R, C or L and picks the range. FREQ > Auto starts at 1 kHz, then chooses a frequency from stable readings and the part type. The active frequency has an A prefix; choose a listed frequency to take control." },
     PG_CAL, PG_LCR_LIMITS };
 static const hpage_t h_r[] = { PG_KELVIN, PG_PINS,
     { PIC_NONE, "Resistance", "Under 10 Ω: Kelvin clips and a short calibration. Very high values (MΩ): sockets, 100 Hz or 1 kHz, keep fingers off (they are a few MΩ and pick up mains). A resistor's colour bands: HOLD long > Colour codes." },
@@ -44,10 +44,10 @@ static const hpage_t h_z[] = { PG_KELVIN, PG_PINS,
     PG_CAL, PG_LCR_LIMITS };
 static const hpage_t h_ecap[] = {
     { PIC_KELVIN, "Electrolytic capacitors", "Red clip on the + lead, black on -. The meter adds a DC bias (0.5 V) so the capacitor sees the right polarity. Discharge it first: a charged capacitor can damage the inputs." },
-    { PIC_NONE, "Reading", "Capacitance and ESR at 100 Hz/120 Hz (as the datasheet) or 100 kHz (switching supplies). In circuit only when the board is off and discharged, and other parts in parallel add up." },
+    { PIC_NONE, "Reading", "Capacitance and ESR at 100 Hz/120 Hz (as the datasheet) or 100 kHz (switching supplies). FREQ > Auto uses 100 Hz here. In circuit only when the board is off and discharged, and other parts in parallel add up." },
     PG_LCR_LIMITS };
 static const hpage_t h_batt[] = {
-    { PIC_BATT, "Battery: aviation plug", "The battery cable goes into the round aviation plug. Red clip on +, black on -. Voltage and internal resistance (1 kHz AC) are measured together." },
+    { PIC_BATT, "Battery: aviation plug", "The battery cable goes into the round aviation plug. Red clip on +, black on -. Voltage and internal resistance (1 kHz AC) are measured together. X/D/Q cycles large V, large R, then both large in either order. The choice is saved." },
     { PIC_NONE, "Limits", "Up to 100 V DC, never AC (no mains, no transformers). Clip onto the terminals themselves, not onto screws or wires, or their resistance adds. The LCR clips are not used. Healthy values: HOLD long > Battery ESR." } };
 static const hpage_t h_therm[] = {
     { PIC_THERM, "Thermistor", "The thermistor goes where a resistor would: Kelvin clips or the sockets. TYPE (SETUP selects it) chooses the sensor. CAL adds a known temperature as a point (up to 3) and makes it exact; DOWN on CAL clears them." },

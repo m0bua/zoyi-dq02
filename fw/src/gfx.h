@@ -19,7 +19,7 @@ extern const font_t font_8x16, font_12x24, font_16x32, font_big;
 
 /* palette indices */
 enum { C_BLACK, C_WHITE, C_GREY, C_DIM, C_CYAN, C_YELLOW, C_GREEN, C_RED, C_ORANGE, C_PANEL, C_SEL, C_GRAPH,
-       C_BROWN, C_BLUE, C_VIOLET, C_GOLD, C_SILVER, C_STALE, C_POP, C_PINK, C_COUNT };
+       C_BROWN, C_BLUE, C_VIOLET, C_GOLD, C_SILVER, C_STALE, C_POP, C_PINK, C_BUTTON, C_COUNT };
 /* C_COUNT..C_FIXED-1: colours of the built-in pictures (gen/images.h).
  * C_FIXED.. up to 255: blended edge colours, allocated on demand for antialiasing. */
 #define C_IMG C_COUNT

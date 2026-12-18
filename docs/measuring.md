@@ -34,7 +34,15 @@ secondary value of your choice, use R, C, L or Z.
 | **Z** | \|Z\| and the phase angle without a model: speakers, transformers, filters, anything that is not a plain R, C or L. |
 
 The settings on the screen:
-- **FREQ:** 100 Hz, 120 Hz, 1 kHz, 10 kHz or 100 kHz.
+- **FREQ:** Auto, 100 Hz, 120 Hz, 1 kHz, 10 kHz or 100 kHz. Auto starts at 1 kHz, then uses stable
+  readings and the selected or detected component type to choose a more useful frequency: below
+  100 pF or 10 µH it uses 100 kHz; capacitors below 1 nF or inductors below 1 mH use 10 kHz;
+  capacitors from 1 nF to 1 µF or inductors from 1 mH to 1 H use 1 kHz; larger parts use 100 Hz.
+  Resistors use 1 kHz, or 100 Hz at 1 MΩ and above. It waits for several readings before switching
+  and prefixes the active frequency with `A` (for example, `A1kHz`). Manual frequencies remain
+  available. ECAP Auto uses 100 Hz; BATT is fixed at 1 kHz.
+- For capacitance below 100 pF, run Settings > Calibration > **Cal: open** with the same probes.
+  REL only subtracts a reading offset; it is not open calibration.
 - **LEVEL:** 0.6, 0.3 or 0.1 V.
 - **SPEED:** QUICK, FAST, MED or SLOW.
 - **RANGE:** AUTO, a fixed resistor (100 Ω–100 kΩ), or HIGH.

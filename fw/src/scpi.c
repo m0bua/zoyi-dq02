@@ -370,16 +370,17 @@ static void stock_dump(void)
 /* Stock setters take no argument and step to the next value; with an argument ours set it. */
 static void set_freq(const char *a)
 {
-    if (!*a) g_app.fi = (uint8_t)((g_app.fi + 1) % 5);
+    if (!*a) app_set_frequency(((g_app.freq_auto ? FI_AUTO : g_app.fi) + 1) % (FI_AUTO + 1));
+    else if (!strcasecmp(a, "AUTO")) { app_set_frequency(FI_AUTO); return; }
     else {
         float f = strtof(a, 0);
         if (strchr(a, 'k') || strchr(a, 'K')) f *= 1000;
         int k = -1;
         for (int i = 0; i < CAL_NF; i++) if (fabsf((float)calib_freq[i] - f) < 0.5f) k = i;
         if (k < 0) { bad(); return; }
-        g_app.fi = (uint8_t)k;
+        app_set_frequency(k);
+        return;
     }
-    app_changed();
 }
 
 static void set_level(const char *a)

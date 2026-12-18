@@ -46,7 +46,14 @@ static void v6_defaults(settings_t *s)
     s->sc_min = 7;                      /* 100 mV/div: the input is linear to about 0.35 V */
     s->fft_min = 7;                     /* -10 dBV */
     s->fft_bot = 5;                     /* -80 dBV: the input noise (about -70 dBV) stays near the bottom */
-    s->pad6 = 0;
+    s->batt_view = 0;
+}
+
+static void migrate_batt_r_min(settings_t *s)
+{
+    /* Old choices: none, 0.1 mΩ, 1 mΩ, 10 mΩ. Keep the nearest threshold at 1/10 mΩ. */
+    if (s->lim_lo[LIM_BR] == 1 || s->lim_lo[LIM_BR] == 2) s->lim_lo[LIM_BR] = 1;
+    else if (s->lim_lo[LIM_BR] >= 3) s->lim_lo[LIM_BR] = 2;
 }
 
 void settings_defaults(settings_t *s)
@@ -81,6 +88,7 @@ static void sanitize(settings_t *s)
     if (s->sc_min >= SC_MIN_N) s->sc_min = d.sc_min;
     if (s->fft_min >= FFT_MIN_N) s->fft_min = d.fft_min;
     if (s->fft_bot >= FFT_BOT_N) s->fft_bot = d.fft_bot;
+    if (s->batt_view > 3) s->batt_view = d.batt_view;
     if (s->tm_n < 1 || s->tm_n > TM_STAGES) s->tm_n = 1;
     for (int i = 0; i < TM_STAGES; i++) if (!s->tm_s[i]) s->tm_s[i] = d.tm_s[i];
     s->tm_rep = s->tm_rep ? 1 : 0;
@@ -91,7 +99,7 @@ static void sanitize(settings_t *s)
     if (s->volume > 100) s->volume = d.volume;
     if (s->apo_min > 60) s->apo_min = d.apo_min;
     if (s->speed >= SPD_COUNT) s->speed = d.speed;
-    if (s->fi >= 5) s->fi = d.fi;
+    if (s->fi > FI_AUTO) s->fi = d.fi;
     if (s->li >= 3) s->li = d.li;
     if (s->eq >= EQ_COUNT) s->eq = d.eq;
     if (s->range > 4) s->range = 0;
@@ -119,8 +127,18 @@ void settings_load(void)
     _Static_assert(__builtin_offsetof(settings_t, tm_s) == SETTINGS_V4_SIZE, "v4 layout");
     bool found = nv_load(NV_SETTINGS, SETTINGS_VERSION, &t, sizeof t) == sizeof t;
     if (!found) settings_defaults(&t);      /* older records leave the new fields at their defaults */
+    if (!found && nv_load(NV_SETTINGS, 9, &t, sizeof t) == sizeof t) {
+        t.batt_view = 0;
+        found = s_migrated = true;
+    }
+    if (!found && nv_load(NV_SETTINGS, 8, &t, sizeof t) == sizeof t) {
+        migrate_batt_r_min(&t);
+        t.batt_view = 0;
+        found = s_migrated = true;
+    }
     if (!found && nv_load(NV_SETTINGS, 7, &t, sizeof t) == sizeof t) {      /* 1.3.0-rc4: the new field was padding */
-        t.fft_bot = 5; t.pad6 = 0;
+        t.fft_bot = 5; t.batt_view = 0;
+        migrate_batt_r_min(&t);
         found = s_migrated = true;
     }
     if (!found && nv_load(NV_SETTINGS, 6, &t, sizeof t) == sizeof t) {      /* 1.3.0 rc1-rc3: the limit indices meant other values */

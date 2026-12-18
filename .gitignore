@@ -1,5 +1,6 @@
 third_party/
 build/
+/fw/src/theme.h
 *.log
 __pycache__/
 remote/zoyi-dq02-gui

@@ -125,9 +125,28 @@ static void draw_graph(void)
 }
 
 /* ---- main screen ---- */
+static unit_t reading_unit(int p, float v)
+{
+    const int lim = p == P_R || p == P_ESR ? LIM_R : p == P_RB ? LIM_BR : -1;
+    if (lim < 0 || !isfinite(v) || fabsf(v) >= 1.0f) return app_unit(p);
+    const float lo = limit_value(lim, 0, g_set.lim_lo[lim]);
+    return lo > 0 && lo < 1.0f ? U_MOHM : app_unit(p);
+}
+
 static void value_text(const reading_t *r, int p, int digits, char *num, size_t nn, char *unit, size_t nu)
 {
-    fmt_value(app_shown(r, p), app_unit(p), p == P_RB ? digits + 1 : digits, num, nn, unit, nu);   /* battery: 10 uohm steps */
+    const float v = app_shown(r, p);
+    fmt_value(v, reading_unit(p, v), p == P_RB ? digits + 1 : digits, num, nn, unit, nu);   /* battery: 10 uohm steps */
+}
+
+static void battery_large_row(const reading_t *r, int p, int y, uint8_t color)
+{
+    char num[24], unit[8];
+    value_text(r, p, 5, num, sizeof num, unit, sizeof unit);
+    const int uw = gfx_width(unit, &font_16x32);
+    gfx_text(4, y + 10, app_label(r, p), &font_16x32, C_GREY);
+    gfx_textr(GFX_W - 40, y, num, &font_big, color);
+    gfx_text(GFX_W - 4 - uw, y + 10, unit, &font_16x32, color);
 }
 
 static void draw_status(void)
@@ -138,12 +157,13 @@ static void draw_status(void)
     if (a->mode == MODE_AUTO) snprintf(t, sizeof t, "AUTO %c", "RCL"[a->auto_prim <= P_L ? a->auto_prim : 0]);
     else snprintf(t, sizeof t, "%s", k_mode_name[a->mode]);
     int x = gfx_text(4, 2, t, &font_8x16, C_CYAN) + 8;
+    if (a->open_probes) x = gfx_text(x, 2, "OPEN", &font_8x16, C_ORANGE) + 8;
     if (a->hold) x = gfx_text(x, 2, "HOLD", &font_8x16, C_ORANGE) + 8;
     if (a->rel) x = gfx_text(x, 2, "ΔREL", &font_8x16, C_GREEN) + 8;
     if (a->tol) x = gfx_text(x, 2, "TOL", &font_8x16, C_YELLOW) + 8;
     if (a->beep) x = gfx_text(x, 2, "BEEP", &font_8x16, C_YELLOW) + 8;
     if (!g_set.use_cal) x = gfx_text(x, 2, "RAW", &font_8x16, C_RED) + 8;
-    if (a->inv > INV_WAIT && !a->hold) gfx_text(x, 2, app_inv_text(a->inv), &font_8x16, C_RED);
+    if (a->inv > INV_WAIT && !a->hold && !a->open_probes) gfx_text(x, 2, app_inv_text(a->inv), &font_8x16, C_RED);
     timer_badge(282, 1);
     /* meter battery */
     int pct = (int)((g_ui_supply - 3.3f) / (4.15f - 3.3f) * 100.0f);
@@ -166,7 +186,7 @@ static void draw_fields(void)
     static const char *const th_short[TH_TYPES] = { "10k/3950", "10k/3435", "10k/3380", "5k/3950", "1k/3950", "50k/3950",
                                                     "100k/3950", "100k/4267", "PT100", "PT1000", "KTY-110", "KTY-210" };
     const bool th = a->mode == MODE_THERM;
-    snprintf(v[F_FREQ], 12, "%s", batt ? "1kHz" : fr[a->fi]);
+    snprintf(v[F_FREQ], 12, "%s%s", a->freq_auto && !batt ? "A" : "", batt ? "1kHz" : fr[a->fi]);
     snprintf(v[F_LEVEL], 12, "%.1fV", (double)calib_level[a->li]);
     snprintf(v[F_SPEED], 12, "%s", a->ms_override ? "AVG" : k_speed_name[a->speed]);
     if (a->range <= RANGE_HIGH) snprintf(v[F_RANGE], 12, "%s", rng[a->range]);
@@ -183,7 +203,7 @@ static void draw_fields(void)
         const bool dead = batt && i != F_SPEED;
         /* settings that change readings in a surprising way stand out */
         const bool warn = (i == F_RANGE && a->range) || (i == F_BIAS && a->bias && !th);
-        gfx_rect(x, y, 106, 25, i == s_field && !dead ? C_SEL : C_PANEL);
+        gfx_rect(x, y, 106, 25, i == s_field && !dead ? C_SEL : C_BUTTON);
         gfx_text(x + 4, y + 5, (th ? nm_th : nm)[i], &font_8x16, dead ? C_DIM : C_GREY);
         gfx_textr(x + 102, y + 5, dead && i != F_FREQ ? "-" : v[i], &font_8x16, dead ? C_DIM : warn ? C_ORANGE : C_WHITE);
     }
@@ -229,26 +249,37 @@ static void draw_main(void)
     gfx_clear(C_BLACK);
     float mn = 0, mx = 0;
     const int gp = app_is_batt() ? P_V : a->mode == MODE_AUTO ? a->auto_prim : r->valid ? r->prim : P_Z;
-    const bool hist = g_set.graph && graph_range(&mn, &mx);
+    const bool both_batt_large = app_is_batt() && g_set.batt_view >= 2;
+    const bool hist = !both_batt_large && g_set.graph && graph_range(&mn, &mx);
     if (hist) { scale_update(gp); draw_graph(); } else s_scale_ok = false;
     draw_status();
 
     const bool stale = a->inv != INV_NONE && !a->hold;
-    const bool ol = stale && (g_set.guard == GUARD_OL || a->inv == INV_CLIP);
-    const uint8_t cp = stale ? C_STALE : C_WHITE, cs = stale ? C_STALE : C_YELLOW;
+    const bool ol = stale && (g_set.guard == GUARD_OL || g_set.guard == GUARD_OL_ONLY || a->inv == INV_CLIP);
+    const uint8_t cp = (a->inv == INV_OVERMAX || a->inv == INV_OPEN) && g_set.guard == GUARD_OFF ? C_WHITE : stale ? C_STALE : C_WHITE;
+    const uint8_t cs = stale ? C_STALE : C_YELLOW;
     if ((!r->valid || ol) && a->inv <= INV_WAIT) gfx_textc(GFX_W / 2, 46, "measuring...", &font_16x32, C_DIM);
-    else if (!r->valid || ol) gfx_textr(250, 28, "OL", &font_big, C_RED);
+    else if (!r->valid || ol) {
+        gfx_textr(250, 28, "OL", &font_big, C_RED);
+        if (r->valid && g_set.guard != GUARD_OL_ONLY) draw_tiny(r, stale);
+    }
     else {
-        const int prim = r->prim, sec = app_secondary();
-        gfx_text(4, 40, app_label(r, prim), &font_16x32, C_GREY);
-        if (a->rel) gfx_text(4, 24, "Δ", &font_8x16, C_GREEN);
-        value_text(r, prim, 5, num, sizeof num, unit, sizeof unit);
-        const int uw = gfx_width(unit, &font_16x32);
-        gfx_text(GFX_W - 4 - uw, 42, unit, &font_16x32, cp);
-        gfx_textr(GFX_W - 8 - (uw > 48 ? uw : 48), 28, num, &font_big, cp);
-        if (a->tol) {
+        int prim = r->prim, sec = app_secondary();
+        if (app_is_batt() && g_set.batt_view) { prim = P_RB; sec = P_V; }
+        if (both_batt_large) {
+            battery_large_row(r, g_set.batt_view == 2 ? P_RB : P_V, 25, cp);
+            battery_large_row(r, g_set.batt_view == 2 ? P_V : P_RB, 80, cs);
+        } else {
+            gfx_text(4, 40, app_label(r, prim), &font_16x32, C_GREY);
+            if (a->rel) gfx_text(4, 24, "Δ", &font_8x16, C_GREEN);
+            value_text(r, prim, 5, num, sizeof num, unit, sizeof unit);
+            const int uw = gfx_width(unit, &font_16x32);
+            gfx_text(GFX_W - 4 - uw, 42, unit, &font_16x32, cp);
+            gfx_textr(GFX_W - 8 - (uw > 48 ? uw : 48), 28, num, &font_big, cp);
+        }
+        if (!both_batt_large && a->tol) {
             const char *tr = app_tol_result();
-            fmt_value(a->tol_nom, app_unit(prim), 5, num, sizeof num, unit, sizeof unit);
+            fmt_value(a->tol_nom, reading_unit(prim, a->tol_nom), 5, num, sizeof num, unit, sizeof unit);
             const float dev = a->tol_nom != 0 ? (r->p[prim] - a->tol_nom) / a->tol_nom * 100.0f : NAN;
             gfx_text(4, 88, tr ? tr : "----", &font_16x32, tr ? (tr[0] == 'P' ? C_GREEN : C_RED) : C_DIM);
             snprintf(line, sizeof line, "%s%s ±%g%%", num, unit, (double)a->tol_pct);
@@ -257,7 +288,7 @@ static void draw_main(void)
                 snprintf(line, sizeof line, "%+.2f%%", (double)dev);
                 gfx_textr(316, 103, line, &font_8x16, cp);
             }
-        } else {
+        } else if (!both_batt_large) {
             value_text(r, sec, 5, num, sizeof num, unit, sizeof unit);
             gfx_text(4, 88, app_label(r, sec), &font_16x32, C_GREY);
             snprintf(line, sizeof line, "%s%s%s", num, app_unit(sec) == U_DEG ? "" : " ", unit);
@@ -421,7 +452,7 @@ static void hold_done(int i)
     }
 }
 
-static void freq_done(int i) { g_app.fi = (uint8_t)i; s_field = F_FREQ; app_changed(); }
+static void freq_done(int i) { app_set_frequency(i == FI_AUTO ? FI_AUTO : i); s_field = F_FREQ; }
 static void level_done(int i)
 {
     g_app.li = (uint8_t)(g_app.mode == MODE_ECAP ? i + 1 : i);
@@ -478,7 +509,7 @@ static void change_field(int d)
         return;
     }
     switch (s_field) {
-    case F_FREQ: a->fi = (uint8_t)((a->fi + 5 + d) % 5); break;
+    case F_FREQ: app_set_frequency(((a->freq_auto ? FI_AUTO : a->fi) + FI_AUTO + 1 + d) % (FI_AUTO + 1)); return;
     case F_LEVEL:
         a->li = (uint8_t)((a->li + 3 - d) % 3);         /* UP = more volts */
         if (a->li == 0 && (a->bias || a->mode == MODE_ECAP)) a->li = d > 0 ? 2 : 1;
@@ -494,7 +525,7 @@ static void change_field(int d)
 
 static void remember(void)
 {
-    g_set.fi = g_app.fi;
+    g_set.fi = g_app.freq_auto ? FI_AUTO : g_app.fi;
     if (g_app.mode != MODE_ECAP) g_set.li = g_app.li;
     g_set.eq = g_app.eq;
 }
@@ -521,10 +552,10 @@ static void key_main(const key_event_t *ev)
         static const pop_item_t hold[] = { { "QR code", IC_QR, C_WHITE }, { "Record", IC_REC, C_RED }, { "Continuity", IC_BEEP, C_YELLOW },
                                            { "Colour codes", IC_BANDS, C_ORANGE }, { "Battery ESR", IC_TABLE, C_GREEN } };
         static const pop_item_t spd[] = { { "Quick", IC_SPEED, C_CYAN }, { "Fast", IC_SPEED, C_GREEN }, { "Medium", IC_SPEED, C_YELLOW }, { "Slow", IC_SPEED, C_ORANGE } };
-        static const pop_item_t frq[] = { { "100 Hz", IC_GEN, C_CYAN }, { "120 Hz", IC_GEN, C_CYAN }, { "1 kHz", IC_GEN, C_GREEN }, { "10 kHz", IC_GEN, C_YELLOW }, { "100 kHz", IC_GEN, C_ORANGE } };
+        static const pop_item_t frq[] = { { "100 Hz", IC_GEN, C_CYAN }, { "120 Hz", IC_GEN, C_CYAN }, { "1 kHz", IC_GEN, C_GREEN }, { "10 kHz", IC_GEN, C_YELLOW }, { "100 kHz", IC_GEN, C_ORANGE }, { "Auto", IC_GEN, C_GREY } };
         static const pop_item_t lvl[] = { { "0.6 V", IC_LIMIT, C_ORANGE }, { "0.3 V", IC_LIMIT, C_YELLOW }, { "0.1 V", IC_LIMIT, C_GREEN } };
         switch (ev->keys) {
-        case KEY_FREQ: if (!app_is_batt()) ui_popup("Frequency", frq, 5, a->fi, freq_done); break;
+        case KEY_FREQ: if (!app_is_batt()) ui_popup("Frequency", frq, 6, a->freq_auto ? FI_AUTO : a->fi, freq_done); break;
         case KEY_LEVEL:
             if (!app_is_batt()) ui_popup("Level", lvl + (a->mode == MODE_ECAP), a->mode == MODE_ECAP ? 2 : 3, a->mode == MODE_ECAP ? a->li - 1 : a->li, level_done);
             break;
@@ -557,7 +588,12 @@ static void key_main(const key_event_t *ev)
     }
     switch (ev->keys) {
     case KEY_FUNC: app_set_mode(ml_next_mode(a->mode, 1)); ui_mode_box(); break;
-    case KEY_XDQ: app_next_secondary(); break;
+    case KEY_XDQ:
+        if (app_is_batt()) {
+            g_set.batt_view = (uint8_t)((g_set.batt_view + 1) % 4);
+            settings_save();
+        } else app_next_secondary();
+        break;
     case KEY_FREQ: s_field = F_FREQ; change_field(1); break;
     case KEY_LEVEL: s_field = F_LEVEL; change_field(-1); break;
     case KEY_SPEED:

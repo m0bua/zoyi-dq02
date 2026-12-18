@@ -30,7 +30,9 @@ cmake --build fw/build                      # -> fw/build/zt_dq02_fw.bin
 - The build runs `tools/check_image.py` on the image. It checks the vector table (stack pointer in
   SRAM, reset vector inside the app) and that the image stays below the settings pages.
 - **Version:** `FW_VERSION` in `fw/CMakeLists.txt`, or `-DFW_VERSION=x.y.z`.
-- **Date:** shown on the About screen, from the last commit (`git log -1`), else the build day.
+- **Build date and time:** shown on the About screen, generated when CMake configures the build.
+- **About QR:** local builds point to `m0bua/zoyi-dq02`; GitHub Actions uses its `GITHUB_REPOSITORY`,
+  so builds from forks link to the repository that built them.
   `-DFW_DATE=` overrides it.
 - See [fw/README.md](../fw/README.md) for the source layout.
 

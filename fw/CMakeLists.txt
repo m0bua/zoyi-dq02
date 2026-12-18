@@ -4,15 +4,21 @@ project(zt_dq02_fw C ASM)
 
 # Override with -DFW_VERSION=x.y.z; not cached so bumping it here always takes effect.
 if(NOT DEFINED FW_VERSION)
-  set(FW_VERSION "1.3.0")
+  set(FW_VERSION "1.4.0")
 endif()
-# Date shown next to the version: the last commit's, else the build day.
-if(NOT DEFINED FW_DATE)
-  execute_process(COMMAND git log -1 --format=%cs WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-                  OUTPUT_VARIABLE FW_DATE OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE git_rc)
-  if(NOT git_rc EQUAL 0 OR FW_DATE STREQUAL "")
-    string(TIMESTAMP FW_DATE "%Y-%m-%d")
+# The About QR follows the workflow's repository, or this fork for local builds.
+if(NOT DEFINED FW_REPOSITORY)
+  if(DEFINED ENV{GITHUB_REPOSITORY} AND NOT "$ENV{GITHUB_REPOSITORY}" STREQUAL "")
+    set(FW_REPOSITORY "$ENV{GITHUB_REPOSITORY}")
+  else()
+    set(FW_REPOSITORY "m0bua/zoyi-dq02")
   endif()
+endif()
+set(FW_REPO_URL "https://github.com/${FW_REPOSITORY}")
+set(FW_REPO_LABEL "github.com/${FW_REPOSITORY}")
+# Build date and time shown next to the version. Override with -DFW_DATE=... if needed.
+if(NOT DEFINED FW_DATE)
+  string(TIMESTAMP FW_DATE "%Y-%m-%dT%H:%M")
 endif()
 set(AT32_BSP ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/AT32F403A_407_Firmware_Library
     CACHE PATH "Artery AT32F403A/407 firmware library (tools/fetch_third_party.sh)")
@@ -103,7 +109,9 @@ target_include_directories(zt_dq02_fw PRIVATE
 
 target_compile_definitions(zt_dq02_fw PRIVATE AT32F403AVGT7 USE_STDPERIPH_DRIVER
   FW_VERSION="${FW_VERSION}"
-  FW_DATE="${FW_DATE}")
+  FW_DATE="${FW_DATE}"
+  HOME_URL="${FW_REPO_URL}"
+  HOME_LABEL="${FW_REPO_LABEL}")
 target_compile_options(zt_dq02_fw PRIVATE ${CPU_FLAGS} -Os -g3 -Wall -Wextra -Wno-unused-parameter
   -ffunction-sections -fdata-sections -fno-common
   $<$<COMPILE_LANGUAGE:ASM>:-x assembler-with-cpp>)

@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.4.0
+
+- **Adaptive LCR frequency:** Auto starts at 1 kHz and selects a more suitable frequency from
+  stable measurements and the detected component. Manual frequency selection remains available;
+  `A` marks the active automatic frequency. SCPI accepts and reports `FREQUENCY AUTO`.
+- **Open-probe detection:** AUTO recognizes disconnected probes from a combination of high
+  impedance, unstable readings, and negative resistance. It shows `OPEN` and avoids cycling
+  between component modes and frequencies while the probes are disconnected.
+- **Invalid readings and resistance limits:** readings above R max are flagged as OL, including
+  negative over-range values. Invalid-reading display options now include grey, OL with the other
+  parameters, OL only, and showing the measured values. Valid secondary readings remain visible
+  with OL unless OL only is selected. The negative status label was removed.
+- **Low resistance:** R min and Battery R min use the same `none`, 1 mΩ, 10 mΩ, and 100 mΩ steps.
+  A selected sub-ohm minimum displays low readings in mΩ; `none` retains Ω.
+- **Battery display:** the second-line control cycles through four layouts for large and small
+  voltage and resistance readouts, including both-large layouts. The selected layout is saved.
+- **Optional display themes:** local builds can add `fw/src/theme.h`; `fw/src/theme.h.example`
+  provides a starting point. The local override is ignored by Git.
+- **Build workflow:** cache the Windows cross-compiler packages and Go build cache to reduce CI
+  setup time.
+- Updated firmware help and documentation for the new measurement, display, and settings behavior.
+
 ## v1.3.0
 
 **Signal input, checked against a PicoScope**

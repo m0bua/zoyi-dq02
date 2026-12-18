@@ -11,9 +11,10 @@ enum { EQ_AUTO, EQ_SER, EQ_PAR, EQ_COUNT };
 
 /* Reading limits, per displayed quantity. */
 enum { LIM_R, LIM_C, LIM_L, LIM_Z, LIM_BV, LIM_BR, LIM_COUNT };
-enum { GUARD_GREY, GUARD_OL, GUARD_OFF, GUARD_COUNT };
+enum { GUARD_GREY, GUARD_OL, GUARD_OFF, GUARD_OL_ONLY, GUARD_COUNT };
 
-#define SETTINGS_VERSION 8         /* 8: spectrum bottom (in a pad byte); 7: same layout, new scale limit tables; 6: tool scale limits; 5: timer; 4: same layout as 3 (rc1), new thermistor default */
+#define SETTINGS_VERSION 10        /* 10: battery display order; 9: battery R min steps; 8: spectrum bottom (in a pad byte); 7: same layout, new scale limit tables; 6: tool scale limits; 5: timer; 4: same layout as 3 (rc1), new thermistor default */
+#define FI_AUTO 5                  /* persisted in the existing frequency byte; 0..4 are calibrated frequencies */
 #define TM_STAGES 6
 #define STARTUP_REMEMBER 0xFF
 
@@ -54,7 +55,7 @@ typedef struct {
     uint8_t sc_min;             /* scope: smallest automatic V/div, index into settings_sc_min[] */
     uint8_t fft_min;            /* spectrum (and ham): lowest automatic top of scale, index into settings_fft_min[] */
     uint8_t fft_bot;            /* v8: spectrum: highest automatic bottom of scale, index into settings_fft_bot[] */
-    uint8_t pad6;
+    uint8_t batt_view;             /* v10: 0 = V/R, 1 = R/V, 2 = both R/V, 3 = both V/R */
 } settings_t;
 #define SETTINGS_V5_SIZE 88     /* payload of version 5 */
 #define SC_MIN_N 8

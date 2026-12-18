@@ -10,7 +10,7 @@ The stock firmware's command names, so existing scripts keep working. Each sette
 | `*IDN?` `*RST` `*CLS` `*OPC` `*OPC?` `*TST?` `*WAI` `*ESE` `*ESR?` `*SRE` `*STB?` | status registers are not implemented and read 0 |
 | `SYSTem:ERRor?` `:COUNt?` `:CLEAR`, `SYSTem:VERSion?` | |
 | `FETCh?` | `primary,secondary,function,main,sub,eq set,eq used,speed,range,freq,level mV,bias mV,tol on,tol param,nominal,tol %,pass` |
-| `FREQuency` / `?` | 100, 120, 1000, 10000, 100000 |
+| `FREQuency` / `?` | set 100, 120, 1000, 10000, 100000 or `AUTO`; without an argument steps through them. Query returns the active frequency in Hz (Auto starts at 1000 Hz and may change it). |
 | `VOLTage` / `?` | 0.6, 0.3, 0.1 |
 | `BIAS:VOLTage` / `?` | 0, 0.5 |
 | `APERture` / `?` | QUICK, FAST, MED, SLOW |

@@ -15,6 +15,9 @@ bool app_calibrating;
 static bool s_update;
 static int app_slot(void);
 static uint32_t s_activity;
+static uint8_t s_auto_fi_cand, s_auto_fi_n;
+static uint32_t s_auto_fi_after;
+static uint8_t s_open_n, s_closed_n;
 
 const char *const k_mode_name[MODE_COUNT] = { "AUTO", "R", "C", "L", "Z", "ECAP", "BATT", "THERM" };
 const char *const k_speed_name[SPD_COUNT] = { "QUICK", "FAST", "MED", "SLOW" };
@@ -129,7 +132,7 @@ static int s_rn, s_rh, s_wn;
 /* ---- validity guard ---- */
 const char *app_inv_text(inv_t i)
 {
-    static const char *const t[] = { "", "measuring", "unstable", "negative", "out of limits", "clipping", "no signal" };
+    static const char *const t[] = { "", "measuring", "unstable", "", "out of limits", "clipping", "no signal", "OL", "OPEN" };
     return t[i];
 }
 
@@ -158,6 +161,9 @@ static inv_t judge(reading_t *r, float spread)
 {
     if (!isfinite(r->z.re) || !isfinite(r->z.im)) return INV_SIGNAL;
     if (r->m.clip) return INV_CLIP;          /* also without the guard: the value is simply wrong */
+    const int lim = lim_of(r->prim);
+    const float vmax = r->prim == P_T ? r->p[P_R] : r->p[r->prim];
+    if (!high_range() && isfinite(vmax) && fabsf(vmax) > limit_value(lim, 1, g_set.lim_hi[lim])) return INV_OVERMAX;
     if (g_set.guard == GUARD_OFF) return INV_NONE;
     const float zm = cx_abs(r->z);
     if (r->m.amp_i < (high_range() ? 0.2f : 1.0f)) return INV_SIGNAL;
@@ -205,9 +211,16 @@ static uint8_t classify(cplx_t z, float spread, uint8_t cur)
     return z.im > 0 ? P_L : P_C;
 }
 
+static bool impedance_stable(cplx_t z, float spread)
+{
+    const float zm = cx_abs(z);
+    return !(spread > STABLE_ABS && spread > stable_rel(zm) * zm);
+}
+
 static void auto_update(cplx_t z, float spread)
 {
     static uint8_t cand, n;
+    if (!impedance_stable(z, spread)) { n = 0; return; }
     const uint8_t t = classify(z, spread, g_app.auto_prim);
     if (t == g_app.auto_prim) { n = 0; return; }
     if (t != cand) { cand = t; n = 0; }
@@ -217,6 +230,77 @@ static void auto_update(cplx_t z, float spread)
     g_app.rd.valid = false;             /* the old value belongs to another quantity */
     g_app.rel = g_app.tol = false;
     app_hist_clear();
+}
+
+static bool auto_open_update(cplx_t z, float spread)
+{
+    const float zm = cx_abs(z);
+    const float rmax = limit_value(LIM_R, 1, g_set.lim_hi[LIM_R]);
+    const bool high_z = zm > fmaxf(1e6f, 0.5f * rmax);
+    const bool wandering = !impedance_stable(z, spread);
+    const bool negative_resistance = z.re < -0.25f * zm;
+    if (!g_app.open_probes) {
+        s_closed_n = 0;
+        if (high_z && (wandering || negative_resistance)) {
+            if (++s_open_n >= 3) g_app.open_probes = true;
+        } else s_open_n = 0;
+    } else {
+        s_open_n = 0;
+        if (!negative_resistance && impedance_stable(z, spread) && ring_agrees(z)) {
+            if (++s_closed_n >= 3) g_app.open_probes = false;
+        } else s_closed_n = 0;
+    }
+    return g_app.open_probes;
+}
+
+/* Pick a useful test frequency from the component and its previous stable reading. */
+static int auto_frequency_target(const reading_t *r)
+{
+    int prim;
+    if (g_app.mode == MODE_AUTO) prim = g_app.auto_prim;
+    else if (g_app.mode == MODE_Z) prim = classify(r->z, r->spread, P_R);
+    else if (g_app.mode == MODE_ECAP) return 0; /* 100 Hz is the standard capacitance check */
+    else if (g_app.mode == MODE_BATT) return 2; /* battery IR is fixed at 1 kHz */
+    else if (g_app.mode == MODE_THERM || g_app.mode == MODE_R) prim = P_R;
+    else if (g_app.mode == MODE_C) prim = P_C;
+    else if (g_app.mode == MODE_L) prim = P_L;
+    else return -1;
+
+    if (prim == P_C && r->p[P_C] > 0 && isfinite(r->p[P_C])) {
+        const float c = r->p[P_C];
+        if (c < 100e-12f) return 4;       /* <100 pF: 100 kHz */
+        if (c < 1e-9f) return 3;          /* small capacitors: 10 kHz */
+        if (c < 1e-6f) return 2;          /* through 1 uF: 1 kHz */
+        return 0;                         /* large capacitors: 100 Hz */
+    }
+    if (prim == P_L && r->p[P_L] > 0 && isfinite(r->p[P_L])) {
+        const float l = r->p[P_L];
+        if (l < 10e-6f) return 4;         /* <10 uH: 100 kHz */
+        if (l < 1e-3f) return 3;          /* small inductors: 10 kHz */
+        if (l < 1.0f) return 2;           /* through 1 H: 1 kHz */
+        return 0;                         /* large inductors: 100 Hz */
+    }
+    if (prim == P_R && isfinite(r->p[P_R])) return fabsf(r->p[P_R]) >= 1e6f ? 0 : 2;
+    return -1;
+}
+
+/* Require a stable recommendation over several blocks and a short dwell after a switch. */
+static bool auto_frequency_update(const reading_t *r)
+{
+    if (!g_app.freq_auto || s_rn < 3 || (int32_t)(millis() - s_auto_fi_after) < 0) return false;
+    if (!impedance_stable(r->z, r->spread)) { s_auto_fi_n = 0; return false; }
+    const int target = auto_frequency_target(r);
+    if (target < 0 || target == g_app.fi) { s_auto_fi_n = 0; return false; }
+    if (s_auto_fi_n && s_auto_fi_cand != target) s_auto_fi_n = 0;
+    s_auto_fi_cand = (uint8_t)target;
+    if (++s_auto_fi_n < 3) return false;
+
+    g_app.fi = (uint8_t)target;
+    g_app.rel = g_app.hold = g_app.tol = false;
+    s_auto_fi_n = 0;
+    s_auto_fi_after = millis() + 2000;
+    app_apply();
+    return true;
 }
 
 static void hist_add(float v)
@@ -241,7 +325,7 @@ void app_window_reset(void)
 static void show(const reading_t *r, inv_t inv)
 {
     if (g_app.hold) return;
-    if (inv == INV_NONE) g_app.rd = *r;
+    if (inv == INV_NONE || inv == INV_OVERMAX || inv == INV_OPEN) g_app.rd = *r;
     g_app.inv = inv;
     s_update = true;
 }
@@ -273,9 +357,17 @@ static void on_block(const meas_result_t *m)
     ring_add(q.z);
     float sp = 0;
     const cplx_t mid = robust_mean(s_ring, s_rn, &sp);
-    if (g_app.mode == MODE_AUTO && s_rn >= 3) auto_update(mid, sp);
+    const bool open_probes = g_app.mode == MODE_AUTO && s_rn >= 3 && auto_open_update(mid, sp);
+    if (g_app.mode == MODE_AUTO && s_rn >= 3 && !open_probes) auto_update(mid, sp);
 
     app_compute(&q);
+    if (g_app.freq_auto && s_rn >= 3 && !open_probes) {
+        reading_t prior = q;
+        prior.z = mid;
+        prior.spread = sp;
+        app_compute(&prior);
+        if (auto_frequency_update(&prior)) return; /* discard this block: it used the old frequency */
+    }
     q.valid = true;
     q.blocks = 1;
     const float zq = cx_abs(q.z);
@@ -317,6 +409,7 @@ static void on_block(const meas_result_t *m)
     s_wn = 0;
     app_compute(&q);
     inv_t wi = s_rn < 3 ? INV_WAIT : judge(&q, ws);
+    if (g_app.open_probes) wi = INV_OPEN;
     if (wi == INV_NONE && (s_badq >= 2 || (s_badq && used < 3))) wi = inv;
     show(&q, wi);
 }
@@ -405,6 +498,7 @@ int app_bias_fix(void)
 
 void app_apply(void)
 {
+    s_auto_fi_n = 0;
     app_hist_clear();
     s_rn = s_rh = s_badq = 0;
     s_last_block = millis();
@@ -442,8 +536,22 @@ void app_set_mode(int mode)
     g_app.mode = (uint8_t)mode;
     g_app.rel = g_app.tol = g_app.hold = false;
     g_app.auto_prim = P_R;
+    if (g_app.freq_auto) { g_app.fi = 2; s_auto_fi_after = 0; }
     g_set.last_mode = (uint8_t)mode;
     app_apply();
+}
+
+void app_set_frequency(int selection)
+{
+    if (selection == FI_AUTO) {
+        g_app.freq_auto = true;
+        g_app.fi = 2;                  /* every new Auto selection starts at 1 kHz */
+        s_auto_fi_after = 0;
+    } else if (selection >= 0 && selection < 5) {
+        g_app.freq_auto = false;
+        g_app.fi = (uint8_t)selection;
+    } else return;
+    app_changed();
 }
 
 /* AUTO shares the memory of the mode it resolved to. */
@@ -480,7 +588,8 @@ void app_init(void)
         g_app.sec[m] = app_secondaries(mode_prim(m), m, &n)[0];
     }
     g_app.speed = g_set.speed;
-    g_app.fi = g_set.fi;
+    g_app.freq_auto = g_set.fi == FI_AUTO;
+    g_app.fi = g_app.freq_auto ? 2 : g_set.fi;
     g_app.li = g_set.li;
     g_app.eq = g_set.eq;
     g_app.tol_pct = 5;

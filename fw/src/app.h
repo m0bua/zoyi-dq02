@@ -13,7 +13,7 @@
 enum { P_R, P_C, P_L, P_Z, P_TH, P_D, P_Q, P_ESR, P_X, P_V, P_RB, P_T, P_COUNT, P_NONE = 0xFF };   /* P_T: temperature (thermistor) */
 
 /* Why a reading is not shown as valid. */
-typedef enum { INV_NONE, INV_WAIT, INV_UNSTABLE, INV_NEGATIVE, INV_LIMIT, INV_CLIP, INV_SIGNAL } inv_t;
+typedef enum { INV_NONE, INV_WAIT, INV_UNSTABLE, INV_NEGATIVE, INV_LIMIT, INV_CLIP, INV_SIGNAL, INV_OVERMAX, INV_OPEN } inv_t;
 
 typedef struct {
     bool valid;             /* p[] holds a reading */
@@ -29,9 +29,11 @@ typedef struct {
 } reading_t;
 
 typedef struct {
-    uint8_t mode, speed, fi, li, bias, eq, range;   /* range: 0 auto, 1..4, 5+n = fixed step */
+    uint8_t mode, speed, fi, li, bias, eq, range;   /* fi is the active calibrated frequency */
+    bool freq_auto;         /* choose an LCR frequency from stable readings */
     uint8_t sec[MODE_COUNT];                        /* secondary parameter per mode (this boot) */
     bool hold, beep, rel, tol;
+    bool open_probes;       /* AUTO: high impedance with unstable phase/magnitude */
     float rel_ref[P_COUNT];
     bool rel_ok[P_COUNT];
     float tol_nom, tol_pct;
@@ -54,6 +56,7 @@ void app_changed(void);             /* a measurement setting changed: drops REL 
 void app_window_reset(void);        /* speed change: new readout window, same stimulus */
 void app_stop(void);                /* the tools take the hardware */
 void app_set_mode(int mode);
+void app_set_frequency(int selection); /* 0..4 = manual, FI_AUTO = adaptive */
 void app_next_secondary(void);
 int app_secondary(void);            /* for the current (resolved) mode */
 const uint8_t *app_secondary_list(int *n);

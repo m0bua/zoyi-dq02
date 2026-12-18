@@ -11,13 +11,14 @@ typedef struct { float from, div; const char *name; unsigned char maxdec; } rng_
 static const rng_t k_ohm[]  = { { 0, 1, "Ω", 5 }, { 1e3f, 1e3f, "kΩ", 5 }, { 1e6f, 1e6f, "MΩ", 5 }, { 1e9f, 1e9f, "GΩ", 3 } };
 static const rng_t k_f[]    = { { 0, 1e-12f, "pF", 3 }, { 1e-9f, 1e-9f, "nF", 5 }, { 1e-6f, 1e-6f, "µF", 5 }, { 0.1f, 1e-3f, "mF", 3 } };
 static const rng_t k_h[]    = { { 0, 1e-6f, "µH", 3 }, { 1e-3f, 1e-3f, "mH", 5 }, { 1, 1, "H", 5 } };
+static const rng_t k_mohm[] = { { 0, 1e-3f, "mΩ", 5 } };
 static const rng_t k_v[]    = { { 0, 1, "V", 4 } };
 static const rng_t k_deg[]  = { { 0, 1, "°", 3 } };
 static const rng_t k_none[] = { { 0, 1, "", 5 } };
 static const rng_t k_pct[]  = { { 0, 1, "%", 2 } };
 static const rng_t k_cel[]  = { { 0, 1, "°C", 2 } };
 static const struct { const rng_t *r; int n; } k_tab[] = {
-    { k_ohm, 4 }, { k_f, 4 }, { k_h, 3 }, { k_v, 1 }, { k_deg, 1 }, { k_none, 1 }, { k_pct, 1 }, { k_cel, 1 },
+    { k_ohm, 4 }, { k_f, 4 }, { k_h, 3 }, { k_v, 1 }, { k_deg, 1 }, { k_none, 1 }, { k_pct, 1 }, { k_cel, 1 }, { k_mohm, 1 },
 };
 
 static int decimals(float a, int digits, int maxdec)

@@ -8,14 +8,46 @@
 
 #define RGB(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))
 
+/* A local fw/src/theme.h can override the display palette without changing tracked defaults. */
+#if defined(__has_include)
+#  if __has_include("theme.h")
+#    include "theme.h"
+#  endif
+#endif
+#ifndef THEME_ACCENT
+#define THEME_ACCENT RGB(0, 200, 255)
+#endif
+#ifndef THEME_BACKGROUND
+#define THEME_BACKGROUND RGB(28, 32, 40)
+#endif
+#ifndef THEME_SELECTION
+#define THEME_SELECTION RGB(0, 70, 110)
+#endif
+#ifndef THEME_GRAPH
+#define THEME_GRAPH RGB(0, 72, 72)
+#endif
+#ifndef THEME_POPUP
+#define THEME_POPUP RGB(20, 40, 64)
+#endif
+#ifndef THEME_BLUE
+#define THEME_BLUE RGB(50, 90, 255)
+#endif
+#ifndef THEME_VIOLET
+#define THEME_VIOLET RGB(170, 80, 220)
+#endif
+#ifndef THEME_BUTTON
+#define THEME_BUTTON THEME_BACKGROUND
+#endif
+
 uint16_t gfx_palette[256] = {
     [C_BLACK] = 0, [C_WHITE] = RGB(255, 255, 255), [C_GREY] = RGB(150, 150, 150), [C_DIM] = RGB(90, 90, 90),
-    [C_CYAN] = RGB(0, 200, 255), [C_YELLOW] = RGB(255, 220, 0), [C_GREEN] = RGB(40, 220, 40),
-    [C_RED] = RGB(255, 60, 60), [C_ORANGE] = RGB(255, 140, 0), [C_PANEL] = RGB(28, 32, 40),
-    [C_SEL] = RGB(0, 70, 110), [C_GRAPH] = RGB(0, 72, 72),
-    [C_BROWN] = RGB(130, 70, 20), [C_BLUE] = RGB(50, 90, 255), [C_VIOLET] = RGB(170, 80, 220),
+    [C_CYAN] = THEME_ACCENT, [C_YELLOW] = RGB(255, 220, 0), [C_GREEN] = RGB(40, 220, 40),
+    [C_RED] = RGB(255, 60, 60), [C_ORANGE] = RGB(255, 140, 0), [C_PANEL] = THEME_BACKGROUND,
+    [C_SEL] = THEME_SELECTION, [C_GRAPH] = THEME_GRAPH,
+    [C_BROWN] = RGB(130, 70, 20), [C_BLUE] = THEME_BLUE, [C_VIOLET] = THEME_VIOLET,
     [C_GOLD] = RGB(205, 160, 50), [C_SILVER] = RGB(190, 190, 200),
-    [C_STALE] = RGB(105, 105, 115), [C_POP] = RGB(20, 40, 64), [C_PINK] = RGB(255, 90, 170),
+    [C_STALE] = RGB(105, 105, 115), [C_POP] = THEME_POPUP, [C_PINK] = RGB(255, 90, 170),
+    [C_BUTTON] = THEME_BUTTON,
 };
 int gfx_palette_n = C_FIXED;
 

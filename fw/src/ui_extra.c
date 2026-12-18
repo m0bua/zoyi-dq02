@@ -11,7 +11,12 @@
 #ifndef FW_DATE
 #define FW_DATE ""
 #endif
-#define HOME_URL "https://github.com/logicadjacent/zoyi-dq02"
+#ifndef HOME_URL
+#define HOME_URL "https://github.com/m0bua/zoyi-dq02"
+#endif
+#ifndef HOME_LABEL
+#define HOME_LABEL "github.com/m0bua/zoyi-dq02"
+#endif
 
 /* ---- the mode list ---- */
 static const struct { const char *name; uint8_t icon, color; } k_ml[ML_COUNT] = {
@@ -137,17 +142,17 @@ static void draw_about(void)
     gfx_text(8, 34, "v" FW_VERSION, &font_12x24, C_YELLOW);
     gfx_text(8, 62, FW_DATE, &font_8x16, C_GREY);
     gfx_text(8, 84, "Authors", &font_8x16, C_DIM);
-    gfx_image(8, 102, IMG_LOGICADJACENT);
-    gfx_text(70, 122, "LogicAdjacent", &font_8x16, C_WHITE);
-    gfx_image(8, 162, IMG_CLAUDE);
-    gfx_text(70, 182, "Claude", &font_8x16, C_WHITE);
+    gfx_text(8, 108, "LogicAdjacent", &font_8x16, C_WHITE);
+    gfx_text(8, 128, "Codex", &font_8x16, C_WHITE);
+    gfx_text(8, 148, "m0b", &font_8x16, C_WHITE);
+    gfx_text(8, 168, "ChatGPT", &font_8x16, C_WHITE);
     static qr_t q;
     if (!q.size) qr_encode(&q, HOME_URL);
     const int sc = 3, quiet = 2, full = (q.size + 2 * quiet) * sc, x0 = GFX_W - 6 - full, y0 = 40;
     gfx_rect(x0, y0, full, full, C_WHITE);
     gfx_bitmap(x0 + quiet * sc, y0 + quiet * sc, q.size, q.size, sc, q.bits, C_BLACK);
     gfx_textc(x0 + full / 2, y0 + full + 4, "project home", &font_8x16, C_GREY);
-    gfx_textc(GFX_W / 2, 222, "github.com/logicadjacent/zoyi-dq02", &font_8x16, C_CYAN);
+    gfx_textc(GFX_W / 2, 222, HOME_LABEL, &font_8x16, C_CYAN);
 }
 
 static void key_about(const key_event_t *ev)

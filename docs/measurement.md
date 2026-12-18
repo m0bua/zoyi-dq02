@@ -111,6 +111,8 @@ See [calibration.md](calibration.md). Then the readout window and the guard deci
 
 ## Battery mode
 
+- **X/D/Q** cycles large voltage / small resistance, large resistance / small voltage, then both
+  large with resistance first, and both large with voltage first. The selection is saved across power-off.
 - The AC current flows through the force pair. The sense pair goes through ×35 or ×385 and a sense
   divider (20, 200 or 2000) to ADC1. The current goes to ADC3.
 - R = Re(V · conj I) / |I|² × sense ÷ gain. Above 200 Ω the probes count as open.
