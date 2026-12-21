@@ -4,7 +4,7 @@ project(zt_dq02_fw C ASM)
 
 # Override with -DFW_VERSION=x.y.z; not cached so bumping it here always takes effect.
 if(NOT DEFINED FW_VERSION)
-  set(FW_VERSION "1.4.0")
+  set(FW_VERSION "1.4.2")
 endif()
 # The About QR follows the workflow's repository, or this fork for local builds.
 if(NOT DEFINED FW_REPOSITORY)

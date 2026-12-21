@@ -130,7 +130,8 @@ static unit_t reading_unit(int p, float v)
     const int lim = p == P_R || p == P_ESR ? LIM_R : p == P_RB ? LIM_BR : -1;
     if (lim < 0 || !isfinite(v) || fabsf(v) >= 1.0f) return app_unit(p);
     const float lo = limit_value(lim, 0, g_set.lim_lo[lim]);
-    return lo > 0 && lo < 1.0f ? U_MOHM : app_unit(p);
+    const bool none_m = g_set.lim_lo[lim] == 1;
+    return none_m || (lo > 0 && lo < 1.0f) ? U_MOHM : app_unit(p);
 }
 
 static void value_text(const reading_t *r, int p, int digits, char *num, size_t nn, char *unit, size_t nu)
@@ -256,10 +257,11 @@ static void draw_main(void)
 
     const bool stale = a->inv != INV_NONE && !a->hold;
     const bool ol = stale && (g_set.guard == GUARD_OL || g_set.guard == GUARD_OL_ONLY || a->inv == INV_CLIP);
+    const bool show_ol = ol && (g_set.guard != GUARD_GREY || a->inv == INV_CLIP);
     const uint8_t cp = (a->inv == INV_OVERMAX || a->inv == INV_OPEN) && g_set.guard == GUARD_OFF ? C_WHITE : stale ? C_STALE : C_WHITE;
     const uint8_t cs = stale ? C_STALE : C_YELLOW;
-    if ((!r->valid || ol) && a->inv <= INV_WAIT) gfx_textc(GFX_W / 2, 46, "measuring...", &font_16x32, C_DIM);
-    else if (!r->valid || ol) {
+    if ((!r->valid || show_ol) && a->inv <= INV_WAIT) gfx_textc(GFX_W / 2, 46, "measuring...", &font_16x32, C_DIM);
+    else if (!r->valid || show_ol) {
         gfx_textr(250, 28, "OL", &font_big, C_RED);
         if (r->valid && g_set.guard != GUARD_OL_ONLY) draw_tiny(r, stale);
     }

@@ -13,7 +13,7 @@ enum { EQ_AUTO, EQ_SER, EQ_PAR, EQ_COUNT };
 enum { LIM_R, LIM_C, LIM_L, LIM_Z, LIM_BV, LIM_BR, LIM_COUNT };
 enum { GUARD_GREY, GUARD_OL, GUARD_OFF, GUARD_OL_ONLY, GUARD_COUNT };
 
-#define SETTINGS_VERSION 10        /* 10: battery display order; 9: battery R min steps; 8: spectrum bottom (in a pad byte); 7: same layout, new scale limit tables; 6: tool scale limits; 5: timer; 4: same layout as 3 (rc1), new thermistor default */
+#define SETTINGS_VERSION 11        /* 11: none+m resistance display option; 10: battery display order; 9: battery R min steps; 8: spectrum bottom (in a pad byte); 7: same layout, new scale limit tables; 6: tool scale limits; 5: timer; 4: same layout as 3 (rc1), new thermistor default */
 #define FI_AUTO 5                  /* persisted in the existing frequency byte; 0..4 are calibrated frequencies */
 #define TM_STAGES 6
 #define STARTUP_REMEMBER 0xFF

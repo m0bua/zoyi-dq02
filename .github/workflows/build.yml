@@ -31,6 +31,8 @@ jobs:
           echo "version=$ver" >> "$GITHUB_OUTPUT"
       - name: Artery BSP
         run: tools/fetch_third_party.sh
+      - name: Configure display theme
+        run: cp fw/src/theme.h.example fw/src/theme.h
       - name: Build
         run: |
           cmake -S fw -B fw/build -G Ninja

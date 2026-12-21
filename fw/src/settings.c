@@ -56,6 +56,14 @@ static void migrate_batt_r_min(settings_t *s)
     else if (s->lim_lo[LIM_BR] >= 3) s->lim_lo[LIM_BR] = 2;
 }
 
+static void migrate_none_m(settings_t *s)
+{
+    /* Insert "none+m" after none in R min; shift the old battery choices and
+     * preserve its former none behavior as none+m. */
+    if (s->lim_lo[LIM_R]) s->lim_lo[LIM_R]++;
+    s->lim_lo[LIM_BR]++;
+}
+
 void settings_defaults(settings_t *s)
 {
     memset(s, 0, sizeof *s);
@@ -73,7 +81,7 @@ void settings_defaults(settings_t *s)
     s->use_cal = 1;
     s->guard = GUARD_GREY;
     s->zoom = 1;
-    static const uint8_t lo[LIM_COUNT] = { 0, 3, 2, 0, 1, 0 }, hi[LIM_COUNT] = { 4, 5, 5, 5, 5, 5 };
+    static const uint8_t lo[LIM_COUNT] = { 0, 3, 2, 0, 1, 1 }, hi[LIM_COUNT] = { 4, 5, 5, 5, 5, 5 };
     memcpy(s->lim_lo, lo, sizeof lo);       /* C 1 pF, L 50 nH, V 10 mV */
     memcpy(s->lim_hi, hi, sizeof hi);       /* R 2 M, C 0.1 F, L 100 H, Z 5 M, 100 V, 200 ohm */
     v3_defaults(s);
@@ -127,18 +135,25 @@ void settings_load(void)
     _Static_assert(__builtin_offsetof(settings_t, tm_s) == SETTINGS_V4_SIZE, "v4 layout");
     bool found = nv_load(NV_SETTINGS, SETTINGS_VERSION, &t, sizeof t) == sizeof t;
     if (!found) settings_defaults(&t);      /* older records leave the new fields at their defaults */
+    if (!found && nv_load(NV_SETTINGS, 10, &t, sizeof t) == sizeof t) {
+        migrate_none_m(&t);
+        found = s_migrated = true;
+    }
     if (!found && nv_load(NV_SETTINGS, 9, &t, sizeof t) == sizeof t) {
+        migrate_none_m(&t);
         t.batt_view = 0;
         found = s_migrated = true;
     }
     if (!found && nv_load(NV_SETTINGS, 8, &t, sizeof t) == sizeof t) {
         migrate_batt_r_min(&t);
+        migrate_none_m(&t);
         t.batt_view = 0;
         found = s_migrated = true;
     }
     if (!found && nv_load(NV_SETTINGS, 7, &t, sizeof t) == sizeof t) {      /* 1.3.0-rc4: the new field was padding */
         t.fft_bot = 5; t.batt_view = 0;
         migrate_batt_r_min(&t);
+        migrate_none_m(&t);
         found = s_migrated = true;
     }
     if (!found && nv_load(NV_SETTINGS, 6, &t, sizeof t) == sizeof t) {      /* 1.3.0 rc1-rc3: the limit indices meant other values */

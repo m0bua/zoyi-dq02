@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.2
+
+- Added `none+m` to R min and Battery R min. It keeps the minimum threshold disabled while showing
+  sub-ohm values in mΩ; `none` retains Ω. Existing battery settings migrate to `none+m` so their
+  previous mΩ display is preserved.
+
 ## v1.4.0
 
 - **Adaptive LCR frequency:** Auto starts at 1 kHz and selects a more suitable frequency from

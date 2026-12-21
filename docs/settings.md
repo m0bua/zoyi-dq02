@@ -53,12 +53,12 @@ on the FUNC key.
 
 | Entry | Meaning |
 |---|---|
-| R min / R max | Outside them a resistance counts as invalid; above R max, the main reading follows Invalid reading: grey dims it, OL replaces it while keeping other readings visible, OL only hides the other readings too, and show all displays the measured value normally. A nonzero R min below 1 Ω switches sub-ohm readings to mΩ; `none` keeps Ω. Range HIGH ignores the limits. |
+| R min / R max | Outside them a resistance counts as invalid; above R max, the main reading follows Invalid reading: grey dims it, OL replaces it while keeping other readings visible, OL only hides the other readings too, and show all displays the measured value normally. A nonzero R min below 1 Ω switches sub-ohm readings to mΩ; `none` keeps Ω and `none+m` shows sub-ohm values in mΩ without a minimum. Range HIGH ignores the limits. |
 | C min / C max | Below C min the clips are taken as open. |
 | L min / L max | Below L min the clips are taken as shorted. |
 | Z min / Z max | Limits for the impedance in Z mode. |
 | Battery V min / max | Below V min, open battery probes are not shown as a reading. |
-| Battery R min / max | R min choices: `none`, 1 mΩ, 10 mΩ, 100 mΩ. Above R max, the battery probes are taken as open. A nonzero minimum switches sub-ohm resistance to mΩ; `none` keeps Ω. |
+| Battery R min / max | R min choices: `none`, `none+m`, 1 mΩ, 10 mΩ, 100 mΩ. Above R max, the battery probes are taken as open. `none+m` shows sub-ohm resistance in mΩ without a minimum; nonzero minima also switch sub-ohm resistance to mΩ. |
 
 ![Doubtful readings](img/settings/doubtful.png)
 

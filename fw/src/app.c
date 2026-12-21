@@ -246,7 +246,10 @@ static bool auto_open_update(cplx_t z, float spread)
         } else s_open_n = 0;
     } else {
         s_open_n = 0;
-        if (!negative_resistance && impedance_stable(z, spread) && ring_agrees(z)) {
+        /* Once the live estimate is stable, use the consecutive blocks rather
+         * than the whole ring: its older open-probe samples can otherwise keep
+         * OPEN latched after the clips have been reconnected. */
+        if (!negative_resistance && impedance_stable(z, spread)) {
             if (++s_closed_n >= 3) g_app.open_probes = false;
         } else s_closed_n = 0;
     }
@@ -357,7 +360,12 @@ static void on_block(const meas_result_t *m)
     ring_add(q.z);
     float sp = 0;
     const cplx_t mid = robust_mean(s_ring, s_rn, &sp);
-    const bool open_probes = g_app.mode == MODE_AUTO && s_rn >= 3 && auto_open_update(mid, sp);
+    const bool detect_open = g_app.mode == MODE_AUTO || g_app.mode == MODE_R;
+    const bool open_probes = detect_open && s_rn >= 3 && auto_open_update(mid, sp);
+    if (!detect_open) {
+        g_app.open_probes = false;
+        s_open_n = s_closed_n = 0;
+    }
     if (g_app.mode == MODE_AUTO && s_rn >= 3 && !open_probes) auto_update(mid, sp);
 
     app_compute(&q);
@@ -501,6 +509,8 @@ void app_apply(void)
     s_auto_fi_n = 0;
     app_hist_clear();
     s_rn = s_rh = s_badq = 0;
+    s_open_n = s_closed_n = 0;
+    g_app.open_probes = false;
     s_last_block = millis();
     app_window_reset();
     g_app.rd.valid = false;
